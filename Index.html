@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="theme-color" content="#0B7A3B">
+<title>GODDAR — Verified B2B Chain</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  *{box-sizing:border-box}
+  body{font-family:system-ui,-apple-system,sans-serif;margin:0;background:#f4f7f5;color:#123321;padding-bottom:80px}
+  header{background:#0B7A3B;color:#fff;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:10}
+  header b{font-size:20px;letter-spacing:1px}
+  header span{font-size:11px;background:#0e8f45;padding:3px 8px;border-radius:99px}
+  main{padding:12px;max-width:540px;margin:auto}
+  .card{background:#fff;border-radius:14px;padding:14px;margin:10px 0;box-shadow:0 2px 8px rgba(0,0,0,.07)}
+  h3,h4{margin:4px 0 10px}
+  input,select,button,textarea{width:100%;padding:12px;margin:6px 0;border-radius:10px;border:1px solid #cbd5ce;font-size:15px}
+  button{background:#0B7A3B;color:#fff;border:0;font-weight:700;cursor:pointer}
+  button.gold{background:#B8860B}
+  button.red{background:#b3261e}
+  button.gray{background:#5b6b60}
+  .row{display:flex;gap:8px}
+  .row>*{flex:1}
+  .badge{display:inline-block;background:#e4f7eb;color:#0B7A3B;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700}
+  .badge.gold{background:#fff4d6;color:#8a6500}
+  .muted{font-size:13px;color:#5b6b60}
+  .hidden{display:none!important}
+  nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;border-top:1px solid #d9e2dc;z-index:10}
+  nav button{background:none;color:#173d28;border-radius:0;margin:0;padding:10px 4px;font-size:12px;font-weight:600}
+  .item{border:1px solid #e2eae5;border-radius:12px;padding:10px;margin:8px 0}
+</style>
+</head>
+<body>
+<header>
+  <b>GODDAR</b>
+  <span>Verified Chain</span>
+</header>
+
+<main>
+  <!-- AUTH -->
+  <div id="authBox" class="card">
+    <h3>GODDAR Login</h3>
+    <input id="phone" placeholder="Phone (e.g. 03025562223)" inputmode="tel">
+    <input id="pass" type="password" placeholder="Password">
+    <button onclick="login()">Login</button>
+    <hr>
+    <h4>New Business Signup</h4>
+    <input id="suName" placeholder="Full name">
+    <input id="suPhone" placeholder="Phone number" inputmode="tel">
+    <input id="suPass" type="password" placeholder="Password">
+    <select id="suRole">
+      <option value="shop">Shop</option>
+      <option value="wholesaler">Wholesaler</option>
+      <option value="company">Company</option>
+    </select>
+    <button class="gold" onclick="signup()">Create Account</button>
+    <p class="muted">Admin demo: 03025562223 / qadeer0.09 (dev only)</p>
+  </div>
+
+  <!-- APP -->
+  <div id="appBox" class="hidden">
+    <div class="card">
+      <div><b id="whoName"></b> <span id="whoRole" class="badge"></span></div>
+      <div class="row" style="margin-top:8px">
+        <button class="gray" onclick="logout()">Logout</button>
+      </div>
+    </div>
+
+    <!-- ADMIN -->
+    <div id="adminBox" class="card hidden">
+      <h4>Admin: Verify Businesses</h4>
+      <div id="adminList"></div>
+      <hr>
+      <h4>Generate Referral Code</h4>
+      <select id="refRole">
+        <option value="company">Company</option>
+        <option value="wholesaler">Wholesaler</option>
+      </select>
+      <button onclick="makeRef()">Generate Code</button>
+      <p id="refOut" class="muted"></p>
+    </div>
+
+    <!-- BUSINESS REGISTRATION -->
+    <div id="regBox" class="card hidden">
+      <h4>Register Business (License)</h4>
+      <input id="bizName" placeholder="Business name">
+      <select id="bizCat">
+        <option value="grocery">Grocery</option>
+        <option value="beverages">Beverages</option>
+        <option value="dairy">Dairy</option>
+        <option value="bakery">Bakery</option>
+        <option value="household">Household</option>
+      </select>
+      <input id="licNo" placeholder="License No (PFA / KP Food Authority)">
+      <label class="muted">License Photo (Camera/Gallery):</label>
+      <input type="file" id="licDoc" accept="image/*" capture="environment">
+      <input id="refCode" placeholder="Referral Code (Company/Wholesaler only)">
+      <button onclick="registerBiz()">Submit for Verification</button>
+      <p id="regStatus" class="muted"></p>
+    </div>
+
+    <!-- CATALOG -->
+    <div id="catalogBox" class="card">
+      <h4 id="catalogTitle">Verified Network</h4>
+      <input id="filterCat" placeholder="Filter category (e.g. grocery)" oninput="loadCatalog()">
+      <button onclick="loadCatalog()">Refresh</button>
+      <div id="catalogList"></div>
+    </div>
+
+    <!-- DEALS -->
+    <div class="card">
+      <h4>Deal of the Day</h4>
+      <div id="dealsList" class="muted">Loading...</div>
+    </div>
+
+    <!-- QR CARD -->
+    <div class="card">
+      <h4>GODDAR Business Card</h4>
+      <p id="cardInfo" class="muted"></p>
+      <button class="gold" onclick="shareWhatsApp()">Share on WhatsApp</button>
+    </div>
+  </div>
+</main>
+
+<nav id="navBar" class="hidden">
+  <button onclick="showTab('catalogBox')">Network</button>
+  <button onclick="showTab('regBox')">Register</button>
+  <button onclick="showTab('adminBox')">Admin</button>
+</nav>
+
+<script>
+const SUPABASE_URL = "PASTE_SUPABASE_URL";
+const SUPABASE_ANON_KEY = "PASTE_SUPABASE_ANON_KEY";
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+let me = null;
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+
+const emailForPhone = p => p.replace(/[^0-9]/g,'') + "@godder.local";
+
+async function login(){
+  const email = emailForPhone(phone.value.trim());
+  const { error } = await sb.auth.signInWithPassword({ email, password: pass.value });
+  if (error) return alert("Login failed: " + error.message);
+  await boot();
+}
+
+async function signup(){
+  const p = suPhone.value.trim();
+  const email = emailForPhone(p);
+  const { data, error } = await sb.auth.signUp({ email, password: suPass.value });
+  if (error) return alert("Signup error: " + error.message);
+  const uid = data.user ? data.user.id : null;
+  if (!uid) return alert("Check Auth settings: Confirm Email OFF karein ya admin se user banwayein.");
+  const { error: pe } = await sb.from('profiles').insert({
+    id: uid, phone: p, full_name: suName.value, role: suRole.value
+  });
+  if (pe) return alert("Profile error: " + pe.message);
+  alert("Account created. Ab login karein.");
+}
+
+async function logout(){
+  await sb.auth.signOut();
+  location.reload();
+}
+
+async function boot(){
+  const { data: { user } } = await sb.auth.getUser();
+  if (!user) return;
+  const { data: p, error } = await sb.from('profiles').select().eq('id', user.id).single();
+  if (error || !p) return alert("Profile not found. Admin SQL seed check karein.");
+  me = p;
+  authBox.classList.add('hidden');
+  appBox.classList.remove('hidden');
+  navBar.classList.remove('hidden');
+  whoName.textContent = me.full_name || me.phone;
+  whoRole.textContent = me.role;
+  cardInfo.textContent = `GODDAR Verified: ${me.full_name || me.phone} (${me.role})`;
+
+  if (me.role === 'admin') {
+    adminBox.classList.remove('hidden');
+    regBox.classList.add('hidden');
+    await loadAdmin();
+  } else {
+    regBox.classList.remove('hidden');
+    adminBox.classList.add('hidden');
+  }
+  await loadCatalog();
+  await loadDeals();
+}
+
+async function loadAdmin(){
+  const { data, error } = await sb.from('businesses').select().order('created_at', { ascending: false });
+  if (error) return adminList.innerHTML = `<p class="muted">${error.message}</p>`;
+  adminList.innerHTML = (data||[]).map(b => `
+    <div class="item">
+      <b>${b.name}</b> <span class="badge">${b.role}</span>
+      <div class="muted">${b.category} • License: ${b.license_number} • ${b.verification_status}</div>
+      <div class="row" style="margin-top:6px">
+        <button onclick="verifyBiz('${b.id}','verified')">Approve</button>
+        <button class="gold" onclick="verifyBiz('${b.id}','rejected')">Reject</button>
+      </div>
+    </div>
+  `).join('') || '<p class="muted">No businesses yet.</p>';
+}
+
+async function verifyBiz(id, status){
+  await sb.from('businesses').update({ verification_status: status }).eq('id', id);
+  await loadAdmin();
+  await loadCatalog();
+}
+
+async function makeRef(){
+  const { data, error } = await sb.rpc('generate_referral', { p_role: refRole.value });
+  if (error) return alert(error.message);
+  refOut.textContent = "Referral Code: " + data;
+}
+
+async function registerBiz(){
+  if (!bizName.value || !licNo.value) return alert("Business name aur license number likhein.");
+  let path = null;
+  const file = licDoc.files[0];
+  if (file) {
+    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
+    path = `${me.id}/${Date.now()}_${safeName}`;
+    const up = await sb.storage.from('licenses').upload(path, file);
+    if (up.error) return alert("Upload error: " + up.error.message);
+  }
+  const role = me.role;
+  if ((role === 'company' || role === 'wholesaler') && refCode.value.trim()) {
+    const { data: ok, error: re } = await sb.rpc('redeem_referral', {
+      p_code: refCode.value.trim(), p_role: role
+    });
+    if (re) return alert(re.message);
+    if (!ok) return alert("Invalid ya used referral code.");
+  } else if ((role === 'company' || role === 'wholesaler') && !refCode.value.trim()) {
+    return alert("Company/Wholesaler ke liye Admin ka referral code zaroori hai.");
+  }
+  const { error } = await sb.from('businesses').insert({
+    owner_id: me.id,
+    role,
+    name: bizName.value.trim(),
+    category: bizCat.value,
+    license_number: licNo.value.trim(),
+    license_doc_path: path,
+    referral_code_used: refCode.value.trim() || null
+  });
+  if (error) return alert(error.message);
+  regStatus.textContent = "Submitted! Admin verification pending.";
+  alert("Business submitted for admin verification.");
+  await loadCatalog();
+}
+
+async function loadCatalog(){
+  const cat = filterCat.value.trim().toLowerCase();
+  let target = null;
+  if (me.role === 'shop' || me.role === 'company') target = 'wholesaler';
+  if (me.role === 'wholesaler') target = 'company';
+
+  catalogTitle.textContent = me.role === 'shop'
+    ? 'Verified Wholesalers'
+    : me.role === 'wholesaler'
+      ? 'Verified Companies'
+      : me.role === 'company'
+        ? 'Verified Wholesalers'
+        : 'All Verified Businesses';
+
+  let q = sb.from('businesses').select().eq('verification_status', 'verified');
+  if (target) q = q.eq('role', target);
+  if (cat) q = q.ilike('category', `%${cat}%`);
+  const { data, error } = await q;
+
+  if (error) return catalogList.innerHTML = `<p class="muted">${error.message}</p>`;
+  catalogList.innerHTML = (data||[]).map(b => `
+    <div class="item">
+      <b>${b.name}</b> <span class="badge">GODDAR Shield ✓</span>
+      <div class="muted">${b.role} • ${b.category} • ${b.license_number}</div>
+    </div>
+  `).join('') || '<p class="muted">No verified businesses found.</p>';
+}
+
+async function loadDeals(){
+  const { data, error } = await sb.from('deals').select().eq('active', true);
+  if (error) return dealsList.textContent = error.message;
+  dealsList.innerHTML = (data||[]).map(d =>
+    `<div class="item"><b>${d.title}</b> — ${d.description||''} <span class="badge gold">${d.category}</span></div>`
+  ).join('') || 'No deals yet.';
+}
+
+function shareWhatsApp(){
+  const txt = encodeURIComponent(`GODDAR Verified Business Card: ${me.full_name || me.phone} (${me.role})`);
+  window.open(`https://wa.me/?text=${txt}`, '_blank');
+}
+
+function showTab(id){
+  ['catalogBox','regBox','adminBox'].forEach(x => {
+    const el = document.getElementById(x);
+    if (el) el.classList.add('hidden');
+  });
+  const target = document.getElementById(id);
+  if (target) target.classList.remove('hidden');
+}
+
+boot();
+</script>
+</body>
+</html>
+eu-west-1
+pzpfixfqaojwobujpnlp
+
+
