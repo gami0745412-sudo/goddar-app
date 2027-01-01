@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="theme-color" content="#0B7A3B">
+<title>GODDAR — Verified B2B Chain</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  *{box-sizing:border-box}
+  body{font-family:system-ui,-apple-system,sans-serif;margin:0;background:#f4f7f5;color:#123321;padding-bottom:86px}
+  header{background:#0B7A3B;color:#fff;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:10}
+  header b{font-size:20px;letter-spacing:1px}
+  header span{font-size:11px;background:#0e8f45;padding:3px 8px;border-radius:99px}
+  main{padding:12px;max-width:560px;margin:auto}
+  .card{background:#fff;border-radius:14px;padding:14px;margin:10px 0;box-shadow:0 2px 8px rgba(0,0,0,.07)}
+  h3,h4{margin:4px 0 10px}
+  input,select,button,textarea{width:100%;padding:12px;margin:6px 0;border-radius:10px;border:1px solid #cbd5ce;font-size:15px;background:#fff}
+  button{background:#0B7A3B;color:#fff;border:0;font-weight:700;cursor:pointer}
+  button.gold{background:#B8860B}
+  button.red{background:#b3261e}
+  button.gray{background:#5b6b60}
+  button.small{padding:8px 10px;font-size:13px;width:auto;margin:4px 4px 4px 0}
+  .row{display:flex;gap:8px}
+  .row>*{flex:1}
+  .badge{display:inline-block;background:#e4f7eb;color:#0B7A3B;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700}
+  .badge.gold{background:#fff4d6;color:#8a6500}
+  .badge.red{background:#fde8e6;color:#b3261e}
+  .muted{font-size:13px;color:#5b6b60}
+  .hidden{display:none!important}
+  nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;border-top:1px solid #d9e2dc;z-index:10}
+  nav button{background:none;color:#173d28;border-radius:0;margin:0;padding:10px 4px;font-size:12px;font-weight:600}
+  .item{border:1px solid #e2eae5;border-radius:12px;padding:10px;margin:8px 0}
+  .qr{display:block;margin:8px auto;border-radius:10px;background:#fff}
+  hr{border:0;border-top:1px solid #e2eae5;margin:12px 0}
+</style>
+</head>
+<body>
+<header>
+  <b>GODDAR</b>
+  <span>Verified Chain</span>
+</header>
+
+<main>
+  <!-- AUTH -->
+  <div id="authBox" class="card">
+    <h3>GODDAR Login</h3>
+    <input id="phone" placeholder="Phone (e.g. 03025562223)" inputmode="tel">
+    <input id="pass" type="password" placeholder="Password">
+    <button onclick="login()">Login</button>
+    <hr>
+    <h4>New Account Signup</h4>
+    <input id="suName" placeholder="Full name">
+    <input id="suPhone" placeholder="Phone number" inputmode="tel">
+    <input id="suPass" type="password" placeholder="Password">
+    <select id="suRole">
+      <option value="shop">Shop (Dokan)</option>
+      <option value="wholesaler">Wholesaler</option>
+      <option value="company">Company</option>
+    </select>
+    <button class="gold" onclick="signup()">Create Account</button>
+    <p class="muted">Admin demo: 03025562223 / qadeer0.09 (dev only)</p>
+  </div>
+
+  <!-- APP -->
+  <div id="appBox" class="hidden">
+    <div class="card">
+      <div><b id="whoName"></b> <span id="whoRole" class="badge"></span></div>
+      <div class="muted" id="whoBiz">Business not registered yet</div>
+      <div class="row" style="margin-top:8px">
+        <button class="gray" onclick="logout()">Logout</button>
+      </div>
+    </div>
+
+    <!-- ADMIN -->
+    <div id="adminBox" class="section card hidden">
+      <h4>Admin: Verify Businesses</h4>
+      <div id="adminList"></div>
+      <hr>
+      <h4>Generate Referral Code</h4>
+      <select id="refRole">
+        <option value="company">Company</option>
+        <option value="wholesaler">Wholesaler</option>
+      </select>
+      <button onclick="makeRef()">Generate Code</button>
+      <p id="refOut" class="muted"></p>
+      <hr>
+      <h4>Create Deal of the Day</h4>
+      <select id="dealCompany"></select>
+      <input id="dealTitle" placeholder="Deal title (e.g. 10% off grocery)">
+      <input id="dealDesc" placeholder="Description">
+      <select id="dealCat">
+        <option value="grocery">Grocery</option>
+        <option value="beverages">Beverages</option>
+        <option value="dairy">Dairy</option>
+        <option value="bakery">Bakery</option>
+        <option value="household">Household</option>
+        <option value="general">General</option>
+      </select>
+      <button class="gold" onclick="createDeal()">Publish Deal</button>
+      <hr>
+      <h4>Disputes / Flags</h4>
+      <div id="adminDisputes" class="muted">Loading...</div>
+    </div>
+
+    <!-- REGISTER BUSINESS -->
+    <div id="regBox" class="section card hidden">
+      <h4>Register Business (License)</h4>
+      <input id="bizName" placeholder="Business name">
+      <select id="bizCat">
+        <option value="grocery">Grocery</option>
+        <option value="beverages">Beverages</option>
+        <option value="dairy">Dairy</option>
+        <option value="bakery">Bakery</option>
+        <option value="household">Household</option>
+        <option value="general">General</option>
+      </select>
+      <input id="licNo" placeholder="License No (Punjab Food Authority / KP Food Authority)">
+      <label class="muted">License Photo (Camera/Gallery):</label>
+      <input type="file" id="licDoc" accept="image/*" capture="environment">
+      <input id="refCode" placeholder="Referral Code (Company/Wholesaler only)">
+      <p class="muted" id="roleNote"></p>
+      <button onclick="registerBiz()">Submit for Verification</button>
+      <p id="regStatus" class="muted"></p>
+    </div>
+
+    <!-- CATALOG -->
+    <div id="catalogBox" class="section card">
+      <h4 id="catalogTitle">Verified Network</h4>
+      <input id="filterCat" placeholder="Filter category (e.g. grocery)" oninput="loadCatalog()">
+      <button onclick="loadCatalog()">Refresh</button>
+      <div id="catalogList"></div>
+    </div>
+
+    <!-- ORDERS -->
+    <div id="ordersBox" class="section card hidden">
+      <h4>Orders</h4>
+      <button onclick="loadOrders()">Refresh Orders</button>
+      <div id="ordersList" class="muted">Loading...</div>
+    </div>
+
+    <!-- DEALS -->
+    <div id="dealsBox" class="section card hidden">
+      <h4>Deal of the Day</h4>
+      <div id="dealsList" class="muted">Loading...</div>
+    </div>
+
+    <!-- QR CARD -->
+    <div id="qrBox" class="section card hidden">
+      <h4>GODDAR Business Card</h4>
+      <p id="cardInfo" class="muted"></p>
+      <img id="qrImg" class="qr" width="180" height="180" alt="QR">
+      <button class="gold" onclick="shareWhatsApp()">Share on WhatsApp</button>
+    </div>
+  </div>
+</main>
+
+<nav id="navBar" class="hidden">
+  <button onclick="showTab('catalogBox')">Network</button>
+  <button id="navReg" onclick="showTab('regBox')">Register</button>
+  <button onclick="showTab('ordersBox')">Orders</button>
+  <button onclick="showTab('dealsBox')">Deals</button>
+  <button id="navAdmin" onclick="showTab('adminBox')">Admin</button>
+  <button onclick="showTab('qrBox')">Card</button>
+</nav>
+
+<script>
+const SUPABASE_URL = "https://pzpfxfqaojwobujpnip.supabase.co";
+const SUPABASE_ANON_KEY = "PASTE_YOUR_ANON_PUBLIC_KEY_HERE";
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+let me = null;
+let myBiz = null;
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+
+const emailForPhone = p => p.replace(/[^0-9]/g,'') + "@godder.local";
+
+async function login(){
+  const email = emailForPhone(phone.value.trim());
+  const { error } = await sb.auth.signInWithPassword({ email, password: pass.value });
+  if (error) return alert("Login failed: " + error.message);
+  await boot();
+}
+
+async function signup(){
+  const p = suPhone.value.trim();
+  if(!p || !suPass.value) return alert("Phone aur password likhein.");
+  const email = emailForPhone(p);
+  const { data, error } = await sb.auth.signUp({
+    email,
+    password: suPass.value,
+    options: { data: { full_name: suName.value, phone: p, role: suRole.value } }
+  });
+  if (error) return alert("Signup error: " + error.message);
+  if (data.session && data.user) {
+    await ensureProfile(data.user);
+  }
+  alert("Account ready. Ab login karein.");
+}
+
+async function ensureProfile(user){
+  const { data: existing } = await sb.from('profiles').select().eq('id', user.id).maybeSingle();
+  if (existing) return existing;
+  const meta = user.user_metadata || {};
+  const phoneVal = meta.phone || (user.email || '').split('@')[0];
+  const { data, error } = await sb.from('profiles').upsert({
+    id: user.id,
+    phone: phoneVal,
+    full_name: meta.full_name || phoneVal,
+    role: meta.role || 'shop'
+  }).select().single();
+  if (error) { alert("Profile error: " + error.message); return null; }
+  return data;
+}
+
+async function logout(){
+  await sb.auth.signOut();
+  location.reload();
+}
+
+async function boot(){
+  const { data: { user } } = await sb.auth.getUser();
+  if (!user) return;
+  const { data: p } = await sb.from('profiles').select().eq('id', user.id).maybeSingle();
+  me = p || await ensureProfile(user);
+  if (!me) return;
+
+  authBox.classList.add('hidden');
+  appBox.classList.remove('hidden');
+  navBar.classList.remove('hidden');
+  whoName.textContent = me.full_name || me.phone;
+  whoRole.textContent = me.role;
+
+  const { data: b } = await sb.from('businesses').select().eq('owner_id', me.id).limit(1).maybeSingle();
+  myBiz = b || null;
+  whoBiz.textContent = myBiz ? `${myBiz.name} • ${myBiz.verification_status}` : "Business not registered yet";
+
+  navAdmin.classList.toggle('hidden', me.role !== 'admin');
+  navReg.classList.toggle('hidden', me.role === 'admin');
+
+  if (me.role === 'admin') {
+    adminBox.classList.remove('hidden');
+    await loadAdmin();
+    await loadAdminDealsCompanies();
+    await loadAdminDisputes();
+    showTab('adminBox');
+  } else {
+    regBox.classList.remove('hidden');
+    roleNote.textContent = `Aap ka role: ${me.role}. Company/Wholesaler ke liye Admin referral code zaroori hai.`;
+    showTab('catalogBox');
+  }
+
+  await loadCatalog();
+  await loadDeals();
+  updateCard();
+}
+
+async function loadAdmin(){
+  const { data, error } = await sb.from('businesses').select().order('created_at', { ascending: false });
+  if (error) return adminList.innerHTML = `<p class="muted">${error.message}</p>`;
+  adminList.innerHTML = (data||[]).map(b => `
+    <div class="item">
+      <b>${b.name}</b> <span class="badge">${b.role}</span>
+      <div class="muted">${b.category} • License: ${b.license_number} • ${b.verification_status}</div>
+      <div class="row" style="margin-top:6px">
+        <button onclick="verifyBiz('${b.id}','verified')">Approve</button>
+        <button class="gold" onclick="verifyBiz('${b.id}','rejected')">Reject</button>
+      </div>
+    </div>
+  `).join('') || '<p class="muted">No businesses yet.</p>';
+}
+
+async function verifyBiz(id, status){
+  await sb.from('businesses').update({ verification_status: status }).eq('id', id);
+  await loadAdmin();
+  await loadCatalog();
+}
+
+async function makeRef(){
+  const { data, error } = await sb.rpc('generate_referral', { p_role: refRole.value });
+  if (error) return alert(error.message);
+  refOut.textContent = "Referral Code: " + data;
+}
+
+async function loadAdminDealsCompanies(){
+  const { data } = await sb.from('businesses').select().eq('role','company').eq('verification_status','verified');
+  dealCompany.innerHTML = (data||[]).map(c => `<option value="${c.id}">${c.name} (${c.category})</option>`).join('') || '<option value="">No verified company</option>';
+}
+
+async function createDeal(){
+  if(!dealCompany.value) return alert("Pehle koi verified company approve karo.");
+  const { error } = await sb.from('deals').insert({
+    company_id: dealCompany.value,
+    title: dealTitle.value.trim(),
+    description: dealDesc.value.trim(),
+    category: dealCat.value,
+    active: true
+  });
+  if (error) return alert(error.message);
+  alert("Deal published!");
+  dealTitle.value = ''; dealDesc.value = '';
+  await loadDeals();
+}
+
+async function loadAdminDisputes(){
+  const { data, error } = await sb.from('disputes').select().order('created_at', { ascending: false }).limit(20);
+  if (error) return adminDisputes.textContent = error.message;
+  adminDisputes.innerHTML = (data||[]).map(d => `
+    <div class="item">
+      <b>Dispute</b> <span class="badge red">${d.status}</span>
+      <div class="muted">${d.reason}</div>
+    </div>
+  `).join('') || 'No disputes.';
+}
+
+async function registerBiz(){
+  if (!bizName.value.trim() || !licNo.value.trim()) return alert("Business name aur license number likhein.");
+  if (me.role !== 'shop' && !refCode.value.trim()) {
+    return alert("Company/Wholesaler ke liye Admin ka referral code zaroori hai.");
+  }
+  let path = null;
+  const file = licDoc.files[0];
+  if (file) {
+    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
+    path = `${me.id}/${Date.now()}_${safeName}`;
+    const up = await sb.storage.from('licenses').upload(path, file);
+    if (up.error) return alert("Upload error: " + up.error.message);
+  }
+  if (me.role !== 'shop' && refCode.value.trim()) {
+    const { data: ok, error: re } = await sb.rpc('redeem_referral', {
+      p_code: refCode.value.trim(), p_role: me.role
+    });
+    if (re) return alert(re.message);
+    if (!ok) return alert("Invalid ya used referral code.");
+  }
+  const { error } = await sb.from('businesses').insert({
+    owner_id: me.id,
+    role: me.role,
+    name: bizName.value.trim(),
+    category: bizCat.value,
+    license_number: licNo.value.trim(),
+    license_doc_path: path,
+    referral_code_used: refCode.value.trim() || null
+  });
+  if (error) return alert(error.message);
+  regStatus.textContent = "Submitted! Admin verification pending.";
+  alert("Business submitted for admin verification.");
+  const { data: b } = await sb.from('businesses').select().eq('owner_id', me.id).limit(1).maybeSingle();
+  myBiz = b || null;
+  if(myBiz) whoBiz.textContent = `${myBiz.name} • ${myBiz.verification_status}`;
+  await loadCatalog();
+}
+
+async function loadCatalog(){
+  const cat = filterCat.value.trim().toLowerCase();
+  let target = null;
+  if (me.role === 'shop' || me.role === 'company') target = 'wholesaler';
+  if (me.role === 'wholesaler') target = 'company';
+
+  catalogTitle.textContent = me.role === 'shop'
+    ? 'Verified Wholesalers'
+    : me.role === 'wholesaler'
+      ? 'Verified Companies'
+      : me.role === 'company'
+        ? 'Verified Wholesalers'
+        : 'All Verified Businesses';
+
+  let q = sb.from('businesses').select().eq('verification_status', 'verified');
+  if (target) q = q.eq('role', target);
+  if (cat) q = q.or(`category.ilike.%${cat}%,name.ilike.%${cat}%`);
+  const { data, error } = await q;
+
+  if (error) return catalogList.innerHTML = `<p class="muted">${error.message}</p>`;
+  catalogList.innerHTML = (data||[]).map(b => `
+    <div class="item">
+      <b>${b.name}</b> <span class="badge">GODDAR Shield ✓</span>
+      <div class="muted">${b.role} • ${b.category} • License: ${b.license_number}</div>
+      <div style="margin-top:6px">
+        <button class="small" onclick="requestOrder('${b.id}','${b.name.replace(/'/g,'')}')">Order Request</button>
+        <button class="small red" onclick="flagBiz('${b.id}')">Flag / Dispute</button>
+      </div>
+    </div>
+  `).join('') || '<p class="muted">No verified businesses found.</p>';
+}
+
+async function requestOrder(sellerId, sellerName){
+  if(!myBiz){ return alert("Pehle apna business register karwao."); }
+  const qty = prompt(`Order quantity from ${sellerName}:`, "1 carton");
+  if(!qty) return;
+  const note = prompt("Note (optional):", "") || "";
+  const { error } = await sb.from('orders').insert({
+    shop_id: myBiz.id,
+    wholesaler_id: sellerId,
+    quantity: qty,
+    note: note,
+    status: 'requested'
+  });
+  if (error) return alert("Order error: " + error.message);
+  alert("Order request bhej diya gaya.");
+  await loadOrders();
+}
+
+async function loadOrders(){
+  const { data, error } = await sb.from('orders').select().order('created_at', { ascending: false });
+  if (error) return ordersList.textContent = error.message;
+  ordersList.innerHTML = (data||[]).map(o => `
+    <div class="item">
+      <b>Order</b> <span class="badge">${o.status}</span>
+      <div class="muted">Qty: ${o.quantity} • Note: ${o.note || '-'}</div>
+    </div>
+  `).join('') || 'No orders yet.';
+}
+
+async function flagBiz(bizId){
+  const reason = prompt("Dispute / Flag reason:");
+  if(!reason) return;
+  const { error } = await sb.from('disputes').insert({
+    reporter_id: me.id,
+    business_id: bizId,
+    reason: reason,
+    status: 'open'
+  });
+  if (error) return alert(error.message);
+  alert("Dispute logged for admin review.");
+}
+
+async function loadDeals(){
+  const { data, error } = await sb.from('deals').select().eq('active', true).order('created_at', { ascending: false });
+  if (error) return dealsList.textContent = error.message;
+  dealsList.innerHTML = (data||[]).map(d =>
+    `<div class="item"><b>${d.title}</b> — ${d.description||''} <span class="badge gold">${d.category}</span></div>`
+  ).join('') || 'No deals yet.';
+}
+
+function updateCard(){
+  const card = `GODDAR Verified Business Card: ${me.full_name || me.phone} (${me.role})`;
+  cardInfo.textContent = card;
+  qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(card)}`;
+}
+
+function shareWhatsApp(){
+  const txt = encodeURIComponent(`GODDAR Verified Business Card: ${me.full_name || me.phone} (${me.role})`);
+  window.open(`https://wa.me/?text=${txt}`, '_blank');
+}
+
+function showTab(id){
+  document.querySelectorAll('.section').forEach(el => el.classList.add('hidden'));
+  const target = document.getElementById(id);
+  if (target) target.classList.remove('hidden');
+  if (id === 'ordersBox') loadOrders();
+  if (id === 'dealsBox') loadDeals();
+}
+
+boot();
+</script>
+</body>
+</html>
